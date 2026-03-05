@@ -1,0 +1,25 @@
+{
+  "name": "SimpleTodo",
+  "short_name": "SimpleTodo",
+  "description": "极简待办事项管理工具，支持多语言、深色模式、数据本地存储",
+  "start_url": "./SimpleTodo_Pro2.0.html",
+  "display": "standalone",
+  "background_color": "#f9f9f9",
+  "theme_color": "#7aa0f0",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "Todo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "Todo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "scope": "./"
+}

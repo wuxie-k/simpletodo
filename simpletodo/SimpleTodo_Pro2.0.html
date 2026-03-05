@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SimpleTodo</title>
+	<link rel="icon" href="Todo.png" type="image/png">
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.js"></script>
+	<!-- PWA核心配置：引用manifest -->
+	<link rel="manifest" href="./manifest.json">
+	<!-- 兼容iOS：添加到主屏幕的图标和样式 -->
+	<link rel="apple-touch-icon" href="./Todo.png">
+	<meta name="apple-mobile-web-app-title" content="SimpleTodo">
+	<meta name="apple-mobile-web-app-capable" content="yes">
+	<meta name="apple-mobile-web-app-status-bar-style" content="default">
+	<!-- 通用PWA：主题色适配 -->
+	<meta name="theme-color" content="#7aa0f0" media="(prefers-color-scheme: light)">
+	<meta name="theme-color" content="#6b8cff" media="(prefers-color-scheme: dark)">
+	<!-- 移动端优化：禁止缩放，适配所有设备 -->
+	<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+	<link rel="shortcut icon" href="./Todo.png" type="image/png">
+    <style>
+        :root {
+            --primary-color: #7aa0f0;
+            --secondary-color: #f5f7ff;
+            --text-color: #333;
+            --light-text: #666;
+            --border-color: #e0e0e0;
+            --bg-color: #f9f9f9;
+            --card-bg: white;
+            --shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+            --border-radius: 8px;
+            --transition: all 0.3s ease;
+        }
+
+        [data-theme="dark"] {
+            --primary-color: #6b8cff;
+            --secondary-color: #2d2d3f;
+            --text-color: #e0e0e0;
+            --light-text: #a0a0b0;
+            --border-color: #444455;
+            --bg-color: #1e1e2f;
+            --card-bg: #27273d;
+            --shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            line-height: 1.6;
+            padding: 20px;
+            max-width: 700px;
+            margin: 0 auto;
+            transition: var(--transition);
+        }
+
+        .container {
+            background-color: var(--card-bg);
+            border-radius: var(--border-radius);
+            box-shadow: var(--shadow);
+            padding: 25px 15px;
+            margin-top: 15px;
+            transition: var(--transition);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            color: var(--primary-color);
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 26px;
+        }
+
+        .header p {
+            color: var(--light-text);
+            font-size: 13px;
+        }
+
+        .top-controls {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 15px;
+        }
+
+        .language-selector a {
+            color: var(--primary-color);
+            text-decoration: none;
+            margin-left: 8px;
+            font-size: 13px;
+        }
+
+        .language-selector a.active {
+            font-weight: bold;
+            text-decoration: underline;
+        }
+
+        .theme-toggle {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            cursor: pointer;
+            font-size: 16px;
+        }
+
+        .stats-bar {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 12px;
+            font-size: 13px;
+            color: var(--light-text);
+        }
+
+        .todo-actions-buttons {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-bottom: 15px;
+        }
+
+        .action-btn {
+            flex: 1;
+            min-width: 110px;
+            padding: 8px 12px;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            font-weight: 500;
+            transition: var(--transition);
+            margin: 4px;
+            font-size: 14px;
+            text-align: center;
+        }
+
+        .clear-btn {
+            background-color: var(--secondary-color);
+            color: var(--light-text);
+        }
+
+        .clear-btn:hover {
+            filter: brightness(0.95);
+        }
+
+        .clear-completed-btn {
+            background-color: var(--secondary-color);
+            color: var(--light-text);
+        }
+
+        .clear-completed-btn:hover {
+            filter: brightness(0.95);
+        }
+
+        .export-btn, .import-btn {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .export-btn:hover, .import-btn:hover {
+            background-color: #5a7bdb;
+        }
+
+        .todo-form-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+
+        .todo-form-row select {
+            flex: 1;
+            padding: 8px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            background: var(--card-bg);
+            color: var(--text-color);
+            outline: none;
+        }
+
+        .todo-input {
+            display: flex;
+            margin: 0 0 15px;
+        }
+
+        .todo-input input {
+            flex: 1;
+            padding: 10px 12px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius) 0 0 var(--border-radius);
+            font-size: 15px;
+            outline: none;
+            transition: var(--transition);
+            background: var(--card-bg);
+            color: var(--text-color);
+        }
+
+        .todo-input input:focus {
+            border-color: var(--primary-color);
+        }
+
+        .todo-input button {
+            background-color: var(--primary-color);
+            color: white;
+            border: none;
+            padding: 0 15px;
+            border-radius: 0 var(--border-radius) var(--border-radius) 0;
+            cursor: pointer;
+            transition: var(--transition);
+        }
+
+        .todo-input button:hover {
+            background-color: #5a7bdb;
+        }
+
+        .filter-row {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+
+        .filter-row select, .filter-row button {
+            flex: 1;
+            min-width: 80px;
+            padding: 6px;
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            background: var(--card-bg);
+            color: var(--text-color);
+        }
+
+        .filter-row button.active {
+            background: var(--primary-color);
+            color: white;
+            border-color: var(--primary-color);
+        }
+
+        .todo-list {
+            list-style-type: none;
+            padding: 0;
+        }
+
+        .todo-item {
+            border: 1px solid var(--border-color);
+            border-radius: var(--border-radius);
+            margin-bottom: 8px;
+            background-color: var(--card-bg);
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+            overflow: hidden;
+            position: relative;
+        }
+
+        .todo-item.pinned {
+            border-color: #ffd93d;
+            background-color: rgba(255, 217, 61, 0.08);
+        }
+
+        [data-theme="dark"] .todo-item.pinned {
+            background-color: rgba(255, 217, 61, 0.05);
+        }
+
+        .pin-indicator {
+            position: absolute;
+            top: 6px;
+            right: 6px;
+            font-size: 12px;
+            color: #ffd93d;
+        }
+
+        .priority-high { border-left: 4px solid #ff6b6b; }
+        .priority-medium { border-left: 4px solid #ffd93d; }
+        .priority-low { border-left: 4px solid #6bcf7f; }
+
+        .todo-item-header {
+            display: flex;
+            align-items: flex-start;
+            padding: 8px;
+            background-color: transparent;
+        }
+
+        .drag-handle {
+            cursor: move;
+            opacity: 0.6;
+            padding: 0 8px;
+            user-select: none;
+        }
+
+        .todo-checkbox {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+            margin: 0 8px 0 0;
+            flex-shrink: 0;
+        }
+
+        .todo-content {
+            flex: 1;
+            min-width: 0;
+            padding-right: 8px;
+        }
+
+        .todo-text {
+            font-size: 15px;
+            cursor: pointer;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: normal;
+            word-break: break-word;
+            max-width: 100%;
+            display: block;
+            line-height: 1.4;
+        }
+
+        .todo-meta-info {
+            display: flex;
+            gap: 6px;
+            margin-top: 4px;
+            font-size: 12px;
+        }
+        .category {
+            background: var(--secondary-color);
+            padding: 1px 6px;
+            border-radius: 4px;
+            color: var(--light-text);
+        }
+        .priority {
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+
+        .todo-list li.completed .todo-text {
+            text-decoration: line-through;
+            text-decoration-thickness: 2px;
+            color: var(--light-text);
+        }
+
+        .todo-description {
+            padding: 0 12px 12px;
+            display: none;
+            border-top: 1px solid var(--border-color);
+        }
+        .todo-description.show { display: block; }
+
+        .description-text {
+            font-size: 14px;
+            color: var(--light-text);
+            margin: 8px 0;
+            min-height: 16px;
+        }
+
+        .description-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: 8px;
+            font-size: 14px;
+            color: var(--primary-color);
+        }
+        .description-actions button {
+            background: none;
+            border: none;
+            color: var(--primary-color);
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .description-actions button:hover {
+            text-decoration: underline;
+        }
+
+        .todo-actions {
+            display: flex;
+            gap: 4px;
+            justify-content: flex-end;
+            padding: 0 12px 8px;
+        }
+        .todo-actions button {
+            background: none;
+            border: none;
+            color: var(--light-text);
+            cursor: pointer;
+            font-size: 12px;
+            transition: var(--transition);
+            padding: 3px 6px;
+            white-space: nowrap;
+        }
+        .todo-actions button:hover {
+            color: var(--primary-color);
+        }
+        .todo-actions button.delete:hover {
+            color: #dc3545;
+        }
+        .todo-actions button.pin:hover {
+            color: #ffd93d;
+        }
+
+        .todo-time {
+            padding: 4px 12px;
+            font-size: 12px;
+            color: var(--light-text);
+            background-color: var(--secondary-color);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .edit-mode {
+            background-color: #fff3cd;
+        }
+        [data-theme="dark"] .edit-mode {
+            background-color: #4a432e;
+        }
+
+        .todo-item.dragging {
+            opacity: 0.5;
+            background-color: var(--secondary-color);
+        }
+
+        .footer {
+            margin-top: 30px;
+            text-align: center;
+            font-size: 13px;
+            color: var(--light-text);
+        }
+        .footer a {
+            color: var(--primary-color);
+            text-decoration: none;
+        }
+
+        @media (max-width: 768px) {
+            .container { padding: 15px; }
+            .todo-actions-buttons { flex-direction: column; }
+            .action-btn { width: 100%; margin: 4px 0; }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <div class="header">
+                <h1>{{ currentLang.title }}</h1>
+                <p>{{ currentLang.subtitle }}</p>
+            </div>
+            
+            <div class="top-controls">
+                <div class="language-selector">
+                    <a href="#" :class="{ active: currentLang.lang === 'en' }" @click.prevent="switchLanguage('en')">EN</a>
+                    <span>|</span>
+                    <a href="#" :class="{ active: currentLang.lang === 'zh' }" @click.prevent="switchLanguage('zh')">中文</a>
+                </div>
+                <button class="theme-toggle" @click="toggleDarkMode">
+                    {{ isDarkMode ? '☀️' : '🌙' }}
+                </button>
+            </div>
+            
+            <!-- 任务统计 -->
+            <div class="stats-bar">
+                <span>{{ currentLang.total }}: {{ totalCount }}</span>
+                <span>{{ currentLang.active }}: {{ activeCount }}</span>
+                <span>{{ currentLang.completed }}: {{ completedCount }}</span>
+            </div>
+            
+            <div class="todo-actions-buttons">
+                <button class="action-btn clear-btn" @click="clearTodos">{{ currentLang.clearButton }}</button>
+                <button class="action-btn clear-completed-btn" @click="clearCompleted">{{ currentLang.clearCompletedButton }}</button>
+                <button class="action-btn export-btn" @click="exportTodos">{{ currentLang.exportButton }}</button>
+                <button class="action-btn import-btn" @click="importTodos">{{ currentLang.importButton }}</button>
+            </div>
+            
+            <div class="todo-form-row">
+                <select v-model="newCategory">
+                    <option value="work">{{ currentLang.categoryWork }}</option>
+                    <option value="life">{{ currentLang.categoryLife }}</option>
+                    <option value="study">{{ currentLang.categoryStudy }}</option>
+                    <option value="other">{{ currentLang.categoryOther }}</option>
+                </select>
+                <select v-model="newPriority">
+                    <option value="high">{{ currentLang.priorityHigh }}</option>
+                    <option value="medium">{{ currentLang.priorityMedium }}</option>
+                    <option value="low">{{ currentLang.priorityLow }}</option>
+                </select>
+            </div>
+            
+            <div class="todo-input">
+                <input 
+                    v-model="newTodo" 
+                    @keyup.enter="addTodo" 
+                    :placeholder="currentLang.inputPlaceholder"
+                >
+                <button @click="addTodo">{{ currentLang.addButton }}</button>
+            </div>
+            
+            <!-- 快捷筛选 + 分类筛选 + 排序 -->
+            <div class="filter-row">
+                <button @click="setFilter('all')" :class="{active: filterMode === 'all'}">
+                    {{ currentLang.all }}
+                </button>
+                <button @click="setFilter('active')" :class="{active: filterMode === 'active'}">
+                    {{ currentLang.active }}
+                </button>
+                <button @click="setFilter('completed')" :class="{active: filterMode === 'completed'}">
+                    {{ currentLang.completed }}
+                </button>
+            </div>
+            
+            <div class="filter-row">
+                <select v-model="filterCategory" @change="applyFilter">
+                    <option value="all">{{ currentLang.allCategories }}</option>
+                    <option value="work">{{ currentLang.categoryWork }}</option>
+                    <option value="life">{{ currentLang.categoryLife }}</option>
+                    <option value="study">{{ currentLang.categoryStudy }}</option>
+                    <option value="other">{{ currentLang.categoryOther }}</option>
+                </select>
+                <select v-model="sortBy" @change="applyFilter">
+                    <option value="custom">{{ currentLang.sortCustom }}</option>
+                    <option value="createdAtDesc">{{ currentLang.sortNewest }}</option>
+                    <option value="createdAtAsc">{{ currentLang.sortOldest }}</option>
+                    <option value="priority">{{ currentLang.sortPriority }}</option>
+                </select>
+            </div>
+            
+            <ul class="todo-list" id="todoList">
+                <li 
+                    v-for="(todo, index) in filteredTodos" 
+                    :key="todo.id"
+                    :class="[
+                        'todo-item',
+                        { completed: todo.completed, 'edit-mode': editingTodo === todo.id, pinned: todo.pinned },
+                        'priority-'+todo.priority
+                    ]"
+                    draggable="true"
+                    @dragstart="dragStart(index)"
+                    @dragover.prevent
+                    @drop="drop(index)"
+                    @dblclick="toggleEditTodo(todo.id)"
+                >
+                    <div v-if="todo.pinned" class="pin-indicator">📌</div>
+                    
+                    <div class="todo-item-header">
+                        <span class="drag-handle">☰</span>
+                        <input 
+                            type="checkbox" 
+                            class="todo-checkbox" 
+                            :checked="todo.completed" 
+                            @change="toggleComplete(todo.id)"
+                        >
+                        <div class="todo-content">
+                            <div @click="toggleDescription(todo.id)">
+                                <span v-if="editingTodo !== todo.id" class="todo-text">{{ todo.text }}</span>
+                                <input 
+                                    v-else 
+                                    type="text" 
+                                    v-model="editTodoText" 
+                                    @keyup.enter="updateTodo(todo.id)"
+                                    @blur="updateTodo(todo.id)"
+                                    ref="editInput"
+                                    style="flex:1; min-width:0; padding:4px"
+                                >
+                            </div>
+                            <div class="todo-meta-info">
+                                <span class="category">{{ categoryText(todo.category) }}</span>
+                                <span class="priority" :class="'priority-'+todo.priority">
+                                    {{ priorityText(todo.priority) }}
+                                </span>
+                            </div>
+                        </div>
+                        
+                        <div class="todo-actions">
+                            <button @click.stop="togglePin(todo.id)" class="pin">
+                                {{ todo.pinned ? currentLang.unpin : currentLang.pin }}
+                            </button>
+                            <button @click.stop="toggleComplete(todo.id)">
+                                {{ todo.completed ? currentLang.undoButton : currentLang.completeButton }}
+                            </button>
+                            <button class="delete" @click.stop="deleteTodo(todo.id)">
+                                {{ currentLang.deleteButton }}
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="todo-description" :class="{ show: todo.showDescription }">
+                        <div class="description-text">
+                            <div v-if="editingDescription !== todo.id" 
+                                 v-html="todo.description.replace(/\n/g, '<br>')"></div>
+                            <textarea 
+                                v-else 
+                                v-model="editDescriptionText" 
+                                @keyup.ctrl.enter="updateDescription(todo.id)"
+                                @blur="updateDescription(todo.id)"
+                                rows="3"
+                                style="width:100%; padding:8px; border:1px solid var(--border-color); border-radius:var(--border-radius); background:var(--card-bg); color:var(--text-color);"
+                            ></textarea>
+                        </div>
+                        <div class="description-actions">
+                            <span v-if="editingDescription !== todo.id" @click="toggleEditDescription(todo.id)">{{ currentLang.editDescription }}</span>
+                            <div v-else>
+                                <button @click="updateDescription(todo.id)">{{ currentLang.save }}</button>
+                                <button @click="cancelEditDescription(todo.id)">{{ currentLang.cancel }}</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="todo-time">
+                        <small>
+                            {{ currentLang.created }}: <strong>{{ todo.createdAt }}</strong>
+                            <span v-if="todo.completedAt"> | {{ currentLang.completed }}: <strong>{{ todo.completedAt }}</strong></span>
+                        </small>
+                    </div>
+                </li>
+            </ul>
+            
+            <div class="footer">
+                Data stored locally. &nbsp;
+                <a href="https://evan.xin" target="_blank">EvanTodo</a>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/vue@2.6.14/dist/vue.min.js"></script>
+    <script>
+        new Vue({
+            el: '#app',
+            data: {
+                newTodo: '',
+                newCategory: 'work',
+                newPriority: 'medium',
+                todos: [],
+                editingTodo: null,
+                editTodoText: '',
+                editingDescription: null,
+                editDescriptionText: '',
+                dragIndex: -1,
+                isDarkMode: false,
+                
+                filterCategory: 'all',
+                filterMode: 'all',
+                sortBy: 'custom',
+                filteredTodos: [],
+                
+                languages: {
+                    en: {
+                        lang: 'en',
+                        title: 'EvanTodo',
+                        subtitle: 'Minimalist Todo App',
+                        inputPlaceholder: 'Add a new task...',
+                        addButton: 'Add',
+                        undoButton: 'Undo',
+                        completeButton: 'Complete',
+                        deleteButton: 'Delete',
+                        clearButton: 'Clear All',
+                        clearCompletedButton: 'Clear Completed',
+                        exportButton: 'Export',
+                        importButton: 'Import',
+                        editDescription: 'Edit desc',
+                        save: 'Save',
+                        cancel: 'Cancel',
+                        created: 'Created',
+                        completed: 'Completed',
+                        categoryWork: 'Work',
+                        categoryLife: 'Life',
+                        categoryStudy: 'Study',
+                        categoryOther: 'Other',
+                        priorityHigh: 'High',
+                        priorityMedium: 'Medium',
+                        priorityLow: 'Low',
+                        allCategories: 'All Categories',
+                        all: 'All',
+                        active: 'Active',
+                        total: 'Total',
+                        pin: 'Pin',
+                        unpin: 'Unpin',
+                        sortCustom: 'Custom',
+                        sortNewest: 'Newest',
+                        sortOldest: 'Oldest',
+                        sortPriority: 'Priority'
+                    },
+                    zh: {
+                        lang: 'zh',
+                        title: 'EvanTodo',
+                        subtitle: '极简待办事项',
+                        inputPlaceholder: '添加新任务...',
+                        addButton: '添加',
+                        undoButton: '撤销',
+                        completeButton: '完成',
+                        deleteButton: '删除',
+                        clearButton: '清空全部',
+                        clearCompletedButton: '清空已完成',
+                        exportButton: '导出',
+                        importButton: '导入',
+                        editDescription: '编辑描述',
+                        save: '保存',
+                        cancel: '取消',
+                        created: '创建',
+                        completed: '完成',
+                        categoryWork: '工作',
+                        categoryLife: '生活',
+                        categoryStudy: '学习',
+                        categoryOther: '其他',
+                        priorityHigh: '高优先级',
+                        priorityMedium: '中优先级',
+                        priorityLow: '低优先级',
+                        allCategories: '全部分类',
+                        all: '全部',
+                        active: '未完成',
+                        total: '总计',
+                        pin: '置顶',
+                        unpin: '取消置顶',
+                        sortCustom: '自定义',
+                        sortNewest: '最新',
+                        sortOldest: '最早',
+                        sortPriority: '优先级'
+                    }
+                },
+                currentLang: {}
+            },
+            computed: {
+                totalCount() { return this.todos.length },
+                activeCount() { return this.todos.filter(t => !t.completed).length },
+                completedCount() { return this.todos.filter(t => t.completed).length }
+            },
+            created() {
+                this.initTheme();
+                this.initLanguage();
+                this.loadTodos();
+                this.applyFilter();
+            },
+            methods: {
+                initTheme() {
+                    const saved = localStorage.getItem('theme');
+                    if (saved === 'dark') {
+                        this.isDarkMode = true;
+                        document.documentElement.setAttribute('data-theme', 'dark');
+                    }
+                },
+                toggleDarkMode() {
+                    this.isDarkMode = !this.isDarkMode;
+                    this.isDarkMode ? (
+                        document.documentElement.setAttribute('data-theme','dark'),
+                        localStorage.setItem('theme','dark')
+                    ) : (
+                        document.documentElement.removeAttribute('data-theme'),
+                        localStorage.setItem('theme','light')
+                    );
+                },
+                initLanguage() {
+                    const saved = localStorage.getItem('lang');
+                    this.currentLang = saved ? this.languages[saved] : this.languages.zh;
+                },
+                switchLanguage(lang) {
+                    this.currentLang = this.languages[lang];
+                    localStorage.setItem('lang', lang);
+                },
+                getTime() {
+                    const d = new Date();
+                    const y = d.getFullYear();
+                    const m = String(d.getMonth()+1).padStart(2,0);
+                    const day = String(d.getDate()).padStart(2,0);
+                    const h = String(d.getHours()).padStart(2,0);
+                    const mi = String(d.getMinutes()).padStart(2,0);
+                    const s = String(d.getSeconds()).padStart(2,0);
+                    return `${y}-${m}-${day} ${h}:${mi}:${s}`;
+                },
+                addTodo() {
+                    if (!this.newTodo.trim()) return;
+                    this.todos.push({
+                        id: Date.now(),
+                        text: this.newTodo.trim(),
+                        description: '',
+                        completed: false,
+                        showDescription: false,
+                        category: this.newCategory,
+                        priority: this.newPriority,
+                        pinned: false,
+                        createdAt: this.getTime(),
+                        completedAt: null
+                    });
+                    this.newTodo = '';
+                    this.saveAndFilter();
+                },
+                togglePin(id) {
+                    this.todos = this.todos.map(t => 
+                        t.id === id ? {...t, pinned: !t.pinned} : t
+                    );
+                    this.saveAndFilter();
+                },
+                deleteTodo(id) {
+                    this.todos = this.todos.filter(t => t.id !== id);
+                    this.saveAndFilter();
+                },
+                toggleComplete(id) {
+                    const now = this.getTime();
+                    this.todos = this.todos.map(t => {
+                        if (t.id === id) {
+                            return { ...t, completed: !t.completed, completedAt: t.completed ? null : now };
+                        }
+                        return t;
+                    });
+                    this.saveAndFilter();
+                },
+                toggleEditTodo(id) {
+                    if (this.editingTodo === id) { this.editingTodo = null; return; }
+                    this.editingTodo = id;
+                    this.editTodoText = this.todos.find(t => t.id === id).text;
+                    this.$nextTick(() => this.$refs.editInput?.focus());
+                },
+                updateTodo(id) {
+                    this.todos = this.todos.map(t => t.id === id ? { ...t, text: this.editTodoText } : t);
+                    this.editingTodo = null;
+                    this.saveAndFilter();
+                },
+                toggleDescription(id) {
+                    this.todos = this.todos.map(t => t.id === id ? { ...t, showDescription: !t.showDescription } : t);
+                    this.saveAndFilter();
+                },
+                toggleEditDescription(id) {
+                    this.editingDescription = this.editingDescription === id ? null : id;
+                    if (this.editingDescription === id)
+                        this.editDescriptionText = this.todos.find(t => t.id === id).description;
+                },
+                updateDescription(id) {
+                    this.todos = this.todos.map(t => t.id === id ? { ...t, description: this.editDescriptionText } : t);
+                    this.editingDescription = null;
+                    this.saveAndFilter();
+                },
+                cancelEditDescription() { this.editingDescription = null; },
+                clearTodos() {
+                    if (confirm(this.currentLang.lang === 'zh' ? '确定清空所有任务？' : 'Clear all tasks?')) {
+                        this.todos = []; this.saveAndFilter();
+                    }
+                },
+                clearCompleted() {
+                    this.todos = this.todos.filter(t => !t.completed);
+                    this.saveAndFilter();
+                },
+                exportTodos() {
+                    const data = JSON.stringify(this.todos, null, 2);
+                    const blob = new Blob([data], {type:'application/json'});
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href=url; a.download='evantodo.json'; a.click();
+                    URL.revokeObjectURL(url);
+                },
+                importTodos() {
+                    const inp=document.createElement('input'); inp.type='file'; inp.accept='.json';
+                    inp.onchange=e=>{
+                        const r=new FileReader();
+                        r.onload=ev=>{try{
+                            const items=JSON.parse(ev.target.result);
+                            if(Array.isArray(items)){this.todos.push(...items);this.saveAndFilter();alert('导入成功')}}catch{}};
+                        r.readAsText(e.target.files[0]);
+                    };inp.click();
+                },
+                dragStart(idx){this.dragIndex=idx},
+                drop(idx){
+                    if(this.dragIndex===-1||this.dragIndex===idx)return;
+                    const item=this.todos[this.dragIndex];
+                    this.todos.splice(this.dragIndex,1);
+                    this.todos.splice(idx,0,item);
+                    this.dragIndex=-1;
+                    this.saveAndFilter();
+                },
+                saveTodos(){localStorage.setItem('todos',JSON.stringify(this.todos))},
+                loadTodos(){const d=localStorage.getItem('todos');if(d)this.todos=JSON.parse(d)},
+                saveAndFilter(){this.saveTodos();this.applyFilter()},
+                setFilter(m){this.filterMode=m;this.applyFilter()},
+                applyFilter() {
+                    let list = [...this.todos];
+                    if (this.filterMode === 'active') list = list.filter(t => !t.completed);
+                    if (this.filterMode === 'completed') list = list.filter(t => t.completed);
+                    if (this.filterCategory !== 'all') list = list.filter(t => t.category === this.filterCategory);
+                    
+                    const priorityOrder = {high:3, medium:2, low:1};
+                    list.sort((a,b)=>{
+                        if(a.pinned && !b.pinned) return -1;
+                        if(!a.pinned && b.pinned) return 1;
+                        switch(this.sortBy){
+                            case'createdAtDesc':return b.id - a.id;
+                            case'createdAtAsc':return a.id - b.id;
+                            case'priority':return priorityOrder[b.priority] - priorityOrder[a.priority];
+                            default:return 0;
+                        }
+                    });
+                    this.filteredTodos = list;
+                },
+                categoryText(c){
+                    const map={work:this.currentLang.categoryWork,life:this.currentLang.categoryLife,
+                               study:this.currentLang.categoryStudy,other:this.currentLang.categoryOther};
+                    return map[c]||c;
+                },
+                priorityText(p){
+                    const map={high:this.currentLang.priorityHigh,medium:this.currentLang.priorityMedium,low:this.currentLang.priorityLow};
+                    return map[p]||p;
+                }
+            }
+        });
+    </script>
+	<script>
+		// PWA Service Worker 注册（基础版，仅实现安装提示，不做缓存）
+		if ('serviceWorker' in navigator && 'PushManager' in window) {
+		  window.addEventListener('load', () => {
+			navigator.serviceWorker.register('./sw.js')
+			  .then(reg => console.log('SW注册成功:', reg.scope))
+			  .catch(err => console.log('SW注册失败:', err));
+		  });
+		}
+
+		// 监听安装弹窗事件
+		let deferredPrompt;
+		window.addEventListener('beforeinstallprompt', (e) => {
+		  e.preventDefault();
+		  deferredPrompt = e;
+		  // 可自定义按钮触发安装，这里默认控制台提示
+		  console.log('可安装SimpleTodo到桌面，点击浏览器「添加到主屏幕」即可');
+		});
+	</script>
+</body>
+</html>
